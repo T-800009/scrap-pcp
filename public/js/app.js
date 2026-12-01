@@ -307,8 +307,8 @@ const RED = '#e0313f';
 const RED_DIM = 'rgba(217,4,41,0.42)';
 const BLUE = '#2563eb';
 const BLUE_DIM = 'rgba(37,99,235,0.45)';
-const LIGHT_BLUE = '#38bdf8';
-const ORANGE = '#f59e0b';
+const LIGHT_BLUE = '#2563eb';
+const ORANGE = '#e0313f';
 // Preenchimento em degradê: forte na linha, transparente na base.
 function areaGradient(hex){
   return ctx=>{
@@ -368,7 +368,7 @@ function applyChartTheme(){
       tooltip.usePointStyle=true;
       tooltip.titleColor=text;
       tooltip.bodyColor=text;
-      tooltip.footerColor=dark?'#fbbf24':'#b45309';
+      tooltip.footerColor=dark?'#7aa2ff':'#2563eb';
     }
     if(chart.config.options?.scales){
       Object.values(chart.config.options.scales).forEach(scale=>{
