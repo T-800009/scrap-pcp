@@ -100,17 +100,18 @@ svg{flex:0 0 auto;}
   color:var(--sidebar-text);
   border-right:1px solid var(--sidebar-line);
   overflow-y:auto;
+  overflow-x:hidden;
 }
-.brand{display:flex;align-items:center;gap:12px;padding:4px 8px 0;}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 4px 0;min-width:0;}
 .brand-mark{
-  height:40px;padding:9px 12px;border-radius:12px;display:grid;place-items:center;flex:0 0 auto;
+  height:36px;padding:9px 10px;border-radius:11px;display:grid;place-items:center;flex:0 0 auto;
   background:linear-gradient(135deg,#ff4d5a,var(--red) 55%,#b3121f);
   box-shadow:0 8px 20px -6px rgba(224,49,63,.7), inset 0 1px 0 rgba(255,255,255,.25);
 }
-.brand-mark img{height:22px;width:auto;max-width:none;display:block;}
+.brand-mark img{height:18px;width:auto;max-width:none;display:block;}
 .brand-mark.no-logo{width:40px;}
 .brand-mark.no-logo::after{content:'BR02';font:800 10px var(--font);color:#fff;}
-.brand-text{display:flex;flex-direction:column;line-height:1.15;font-size:15px;white-space:nowrap;color:#fff;font-weight:500;}
+.brand-text{display:flex;flex-direction:column;line-height:1.15;font-size:14px;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff;font-weight:500;}
 .brand-text b{font-weight:800;}
 .brand-text small{font-size:11px;color:var(--sidebar-muted);font-weight:500;margin-top:3px;}
 

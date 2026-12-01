@@ -425,7 +425,7 @@ new Chart(document.getElementById('chartModelo'), {
     },
     scales:{
       x:{grid:{display:false}},
-      y:{...hiddenYAxis}
+      y:{beginAtZero:true,grace:'10%',border:{display:false},grid:{color:GRID},ticks:{padding:8,callback:fmtCompactBRL}}
     }
   }
 });
@@ -611,7 +611,7 @@ new Chart(document.getElementById('chartProjeto'), {
     },
     scales:{
       x:{grid:{display:false}},
-      y:{...hiddenYAxis}
+      y:{beginAtZero:true,grace:'10%',border:{display:false},grid:{color:GRID},ticks:{padding:8,callback:fmtCompactBRL}}
     }
   }
 });
