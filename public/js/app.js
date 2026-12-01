@@ -322,7 +322,7 @@ function areaGradient(hex){
 const LIGHT_BLUE_FILL = areaGradient(LIGHT_BLUE);
 const ORANGE_FILL = areaGradient(ORANGE);
 // Eixo Y sem rótulos à esquerda: só as linhas de grade discretas.
-const hiddenYAxis = {beginAtZero:true,grace:'12%',border:{display:false},grid:{color:'rgba(15,23,42,0.08)'},ticks:{display:false}};
+const hiddenYAxis = {beginAtZero:true,grace:'18%',border:{display:false},grid:{color:'rgba(15,23,42,0.08)'},ticks:{display:false}};
 const WHITE = '#111827';
 const GREY = '#64748b';
 const GRID = 'rgba(15,23,42,0.12)';
@@ -393,13 +393,15 @@ function fmtInt(v){
 
 function fmtCompactBRL(v){return 'R$ '+localeFormats.compact.format(v);}
 
+// Valor sempre visível em cima de cada barra; com muitas barras o texto fica mais curto.
 const barAmountLabels = {
-  display:'auto',
+  display:true,
   anchor:'end',
   clamp:true,
+  clip:false,
   color:WHITE,
-  font:{family:Chart.defaults.font.family,size:11,weight:'500'},
-  formatter:fmtCompactBRL
+  font:ctx=>({family:Chart.defaults.font.family,size:ctx.chart.data.labels.length>6?10:11,weight:'600'}),
+  formatter:(v,ctx)=>ctx.chart.data.labels.length>6 ? localeFormats.compact.format(v) : fmtCompactBRL(v)
 };
 
 /* ---------- MODELO ---------- */
@@ -425,7 +427,7 @@ new Chart(document.getElementById('chartModelo'), {
     },
     scales:{
       x:{grid:{display:false}},
-      y:{beginAtZero:true,grace:'10%',border:{display:false},grid:{color:GRID},ticks:{padding:8,callback:fmtCompactBRL}}
+      y:{...hiddenYAxis}
     }
   }
 });
@@ -472,11 +474,11 @@ function isPeak(ctx){
 }
 function pillLabels(color,formatter){
   return {
-    display:'auto', anchor:'end', align:'top', offset:10, clamp:true,
-    borderRadius:999, padding:{top:4,bottom:4,left:8,right:8},
+    display:true, anchor:'end', align:'top', offset:8, clamp:true, clip:false,
+    borderRadius:999, padding:{top:3,bottom:3,left:6,right:6},
     backgroundColor:ctx=>isPeak(ctx) ? color : color+(document.body.dataset.theme==='dark'?'2e':'24'),
     color:ctx=>isPeak(ctx) ? '#ffffff' : (document.body.dataset.theme==='dark'?'#f1f5f9':'#1f2937'),
-    font:{family:Chart.defaults.font.family,size:11.5,weight:'600'},
+    font:{family:Chart.defaults.font.family,size:11,weight:'600'},
     formatter
   };
 }
@@ -550,7 +552,7 @@ new Chart(document.getElementById('chartTrendValue'), {
       }),
       datalabels:pillLabels(ORANGE,(value,ctx)=>{
         if(value===null) return '';
-        return ctx.chart.data.labels.length===1 ? fmtBRL(value) : fmtCompactBRL(value);
+        return ctx.chart.data.labels.length===1 ? fmtBRL(value) : (isPeak(ctx)||ctx.chart.width>1100 ? fmtCompactBRL(value) : localeFormats.compact.format(value));
       })
     },
     scales:{
@@ -611,7 +613,7 @@ new Chart(document.getElementById('chartProjeto'), {
     },
     scales:{
       x:{grid:{display:false}},
-      y:{beginAtZero:true,grace:'10%',border:{display:false},grid:{color:GRID},ticks:{padding:8,callback:fmtCompactBRL}}
+      y:{...hiddenYAxis}
     }
   }
 });
