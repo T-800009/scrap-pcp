@@ -185,7 +185,7 @@ const translations = {
   navHistory: ['Histórico', 'History'],
   historyTag: ['Centro BR02 · Depósito 7000 · Todos os meses', 'Plant BR02 · Storage Location 7000 · All months'],
   historyHeading: ['Histórico de <span>Scrap</span>', 'Scrap <span>History</span>'],
-  historyIntro: ['Todos os meses da base, do mais recente ao mais antigo, com valor, percentual sobre a produção e variação mês a mês.', 'Every month in the data, newest first, with value, share of production and month-over-month change.'],
+  historyIntro: ['Todos os meses da base, com valor, percentual sobre a produção, variação mês a mês e cada item refugado.', 'Every month in the data with value, share of production, month-over-month change and every scrapped item.'],
   historyTotal: ['Scrap acumulado', 'Cumulative scrap'],
   historyAvg: ['Média mensal', 'Monthly average'],
   historyWorst: ['Mês com maior valor', 'Highest-value month'],
@@ -194,7 +194,7 @@ const translations = {
   historyAvgHelp: ['valor acumulado ÷ meses', 'cumulative value ÷ months'],
   historyPctHelp: ['scrap ÷ produção dos meses com valor de produção', 'scrap ÷ production for months with production data'],
   historyTableHeading: ['Todos os meses', 'All months'],
-  historyTableIntro: ['Base completa, sem os filtros da Análise de Scrap.', 'Full data set, without the Scrap Analysis filters.'],
+  historyTableIntro: ['Base completa · clique em um mês para ver os itens.', 'Full data set · click a month to see its items.'],
   historyMonth: ['Mês', 'Month'],
   historyEntries: ['Lançamentos', 'Entries'],
   historyQty: ['Qtd', 'Qty'],
@@ -207,7 +207,43 @@ const translations = {
   historyExport: ['Exportar CSV', 'Export CSV'],
   historyEmpty: ['Sem meses para exibir ainda.', 'No months to show yet.'],
   historyTotalRow: ['Total', 'Total'],
-  historyPctChartIntro: ['Percentual de scrap sobre a produção, mês a mês.', 'Scrap as a share of production, month by month.']
+  historyPctChartIntro: ['Percentual de scrap sobre a produção, mês a mês.', 'Scrap as a share of production, month by month.'],
+  navSection: ['Painéis', 'Dashboards'],
+  dataPeriod: ['Período da base', 'Data range'],
+  importExcel: ['Importar Excel', 'Import Excel'],
+  mainIntroShort: ['Refugo por modelo, posto e motivo de defeito, para os gestores de produção e qualidade.', 'Scrap by model, station and defect reason for production and quality teams.'],
+  kpiTopStation: ['Posto com maior valor', 'Top station by value'],
+  kpiTopMonthHint: ['{value} · ver itens →', '{value} · see items →'],
+  clickHint: ['Clique no mês para ver os itens', 'Click a month to see its items'],
+  histItemsHeading: ['Itens com scrap', 'Scrapped items'],
+  stationLabel: ['Posto', 'Station'],
+  classLabel: ['Classe', 'Class'],
+  allLabel: ['Todas', 'All'],
+  allStations: ['Todos os postos', 'All stations'],
+  searchLabel: ['Buscar', 'Search'],
+  searchPlaceholder: ['Código, descrição, defeito, autor ou VIN', 'Part number, description, defect, author or VIN'],
+  modeRows: ['Lançamentos', 'Entries'],
+  modeGroup: ['Por código', 'By part number'],
+  colDate: ['Data', 'Date'],
+  colModel: ['Modelo', 'Model'],
+  colProject: ['Projeto', 'Project'],
+  colStation: ['Posto', 'Station'],
+  colCode: ['Código', 'Part number'],
+  colDesc: ['Descrição', 'Description'],
+  colQty: ['Qtd', 'Qty'],
+  colUM: ['U.M.', 'UoM'],
+  colUnit: ['Valor unit.', 'Unit value'],
+  colTotal: ['Valor total', 'Total value'],
+  colDefect: ['Defeito', 'Defect'],
+  colAuthor: ['Autor', 'Author'],
+  colVin: ['N° VIN', 'VIN'],
+  colClass: ['Classe', 'Class'],
+  colOccurrences: ['Lançamentos', 'Entries'],
+  colStations: ['Postos', 'Stations'],
+  itemsSummary: ['<b>{entries}</b> lançamentos · <b>{codes}</b> códigos · <b>{qty}</b> peças · <b>{value}</b>', '<b>{entries}</b> entries · <b>{codes}</b> part numbers · <b>{qty}</b> pcs · <b>{value}</b>'],
+  itemsShown: ['Mostrando {shown} de {total}', 'Showing {shown} of {total}'],
+  showMore: ['Mostrar mais {count}', 'Show {count} more'],
+  itemsEmpty: ['Nenhum item encontrado para esse filtro.', 'No items match this filter.']
 };
 
 let pageLocale;
@@ -317,7 +353,8 @@ function applyChartTheme(){
   const instances=chartIds.map(id=>Chart.getChart(id)).filter(Boolean);
   instances.forEach(chart=>{
     if(chart.config.options?.plugins?.datalabels){
-      chart.config.options.plugins.datalabels.color=chart.canvas?.id==='chartClass' ? '#fff' : text;
+      const id=chart.canvas?.id;
+      if(id!=='chartTrend' && id!=='chartTrendValue') chart.config.options.plugins.datalabels.color=id==='chartClass' ? '#fff' : text;
       chart.config.options.plugins.datalabels.textStrokeWidth=0;
     }
     if(chart.config.options?.plugins?.tooltip){
@@ -331,7 +368,7 @@ function applyChartTheme(){
       tooltip.usePointStyle=true;
       tooltip.titleColor=text;
       tooltip.bodyColor=text;
-      tooltip.footerColor=text;
+      tooltip.footerColor=dark?'#fbbf24':'#b45309';
     }
     if(chart.config.options?.scales){
       Object.values(chart.config.options.scales).forEach(scale=>{
@@ -388,7 +425,7 @@ new Chart(document.getElementById('chartModelo'), {
     },
     scales:{
       x:{grid:{display:false}},
-      y:{grid:{color:GRID},ticks:{callback:fmtCompactBRL}}
+      y:{...hiddenYAxis}
     }
   }
 });
@@ -428,97 +465,96 @@ const monthlyPadding = {top:24,left:8,right:24,bottom:4};
 const monthlyTicks = {minRotation:0,maxRotation:0,padding:7,autoSkipPadding:2,font:{size:11,weight:'400'}};
 const monthlyLabelFont = {family:Chart.defaults.font.family,size:11,weight:'500'};
 
+// Rótulos em "pílula"; o mês de maior valor ganha destaque sólido.
+function isPeak(ctx){
+  const data=ctx.dataset.data.map(v=>v===null?-Infinity:Number(v));
+  return data.length>1 && ctx.dataIndex===data.indexOf(Math.max(...data));
+}
+function pillLabels(color,formatter){
+  return {
+    display:'auto', anchor:'end', align:'top', offset:10, clamp:true,
+    borderRadius:999, padding:{top:4,bottom:4,left:8,right:8},
+    backgroundColor:ctx=>isPeak(ctx) ? color : color+(document.body.dataset.theme==='dark'?'2e':'24'),
+    color:ctx=>isPeak(ctx) ? '#ffffff' : (document.body.dataset.theme==='dark'?'#f1f5f9':'#1f2937'),
+    font:{family:Chart.defaults.font.family,size:11.5,weight:'600'},
+    formatter
+  };
+}
+function trendDataset(label,color,fill){
+  return {
+    label,data:[],borderColor:color,borderWidth:2.5,backgroundColor:fill,fill:true,
+    tension:0.4,cubicInterpolationMode:'monotone',
+    pointBackgroundColor:ctx=>isPeak(ctx)?color:'#ffffff',
+    pointBorderColor:color,pointBorderWidth:2.5,
+    pointRadius:ctx=>isPeak(ctx)?7:4.5,
+    pointHoverRadius:8,pointHoverBorderWidth:3
+  };
+}
+// Linha vertical tracejada no mês sob o mouse.
+const hoverLine={
+  id:'hoverLine',
+  afterDatasetsDraw(chart){
+    const active=chart.tooltip?.getActiveElements?.();
+    if(!active?.length) return;
+    const x=active[0].element.x, {top,bottom}=chart.chartArea, c=chart.ctx;
+    c.save(); c.setLineDash([4,4]); c.lineWidth=1;
+    c.strokeStyle=document.body.dataset.theme==='dark'?'rgba(255,255,255,.25)':'rgba(15,23,42,.22)';
+    c.beginPath(); c.moveTo(x,top); c.lineTo(x,bottom); c.stroke(); c.restore();
+  }
+};
+const trendTooltip=(lines)=>({
+  padding:12,titleFont:{weight:'600',size:13},bodyFont:{weight:'400'},footerFont:{weight:'500',size:11},
+  callbacks:{label:lines,footer:()=>'↗ '+t('clickHint')}
+});
+
 new Chart(document.getElementById('chartTrend'), {
   type:'line',
-  data:{
-    labels:[],
-    datasets:[{
-      label:t('scrapPercent'),
-      data:[],
-      borderColor:LIGHT_BLUE,
-      borderWidth:2,
-      backgroundColor:LIGHT_BLUE_FILL,
-      fill:true,
-      tension:0.4,
-      cubicInterpolationMode:'monotone',
-      pointBackgroundColor:'#ffffff',
-      pointBorderColor:LIGHT_BLUE,
-      pointBorderWidth:2.5,
-      pointRadius:4.5,
-      pointHoverRadius:7
-    }]
-  },
+  plugins:[hoverLine],
+  data:{labels:[],datasets:[trendDataset(t('scrapPercent'),LIGHT_BLUE,LIGHT_BLUE_FILL)]},
   options:{
-    layout:{padding:{...monthlyPadding}},
+    layout:{padding:{...monthlyPadding,top:40,left:16,right:32}},
+    interaction:{mode:'index',intersect:false},
     plugins:{
       legend:{display:false},
-      tooltip:{padding:10,titleFont:{weight:'500'},bodyFont:{weight:'400'},callbacks:{
-        label:c=>{
-          const entry=c.chart.$meta[c.dataIndex];
-          return [
-            t('scrapPercent')+': '+formatMonthlyPercent(c.parsed.y),
-            t('scrapValue')+': '+fmtBRL(entry.valor),
-            t('monthlyProductionValue')+': '+fmtBRL(entry.production)
-          ];
-        }
-      }},
-      datalabels:{
-        display:'auto', anchor:'end', align:'top', offset:6, color:GREY,
-        font:monthlyLabelFont,
-        formatter:v=>v===null ? '' : formatMonthlyPercent(v)
-      }
+      tooltip:trendTooltip(c=>{
+        const entry=c.chart.$meta[c.dataIndex];
+        return [
+          t('scrapPercent')+': '+formatMonthlyPercent(c.parsed.y),
+          t('scrapValue')+': '+fmtBRL(entry.valor),
+          t('monthlyProductionValue')+': '+fmtBRL(entry.production)
+        ];
+      }),
+      datalabels:pillLabels(LIGHT_BLUE,v=>v===null ? '' : formatMonthlyPercent(v))
     },
     scales:{
-      x:{offset:true,grid:{display:false},ticks:{...monthlyTicks}},
+      x:{offset:true,grid:{display:false},border:{display:false},ticks:{...monthlyTicks}},
       y:{...hiddenYAxis}
     }
   }
 });
 new Chart(document.getElementById('chartTrendValue'), {
   type:'line',
-  data:{
-    labels:[],
-    datasets:[{
-      label:t('scrapValue'),
-      data:[],
-      borderColor:ORANGE,
-      borderWidth:2,
-      backgroundColor:ORANGE_FILL,
-      fill:true,
-      tension:0.4,
-      cubicInterpolationMode:'monotone',
-      pointBackgroundColor:'#ffffff',
-      pointBorderColor:ORANGE,
-      pointBorderWidth:2.5,
-      pointRadius:5,
-      pointHoverRadius:8
-    }]
-  },
+  plugins:[hoverLine],
+  data:{labels:[],datasets:[trendDataset(t('scrapValue'),ORANGE,ORANGE_FILL)]},
   options:{
     layout:{padding:{...monthlyPadding,top:40,left:16,right:32}},
     interaction:{mode:'index',intersect:false},
     plugins:{
       legend:{display:false},
-      tooltip:{padding:10,titleFont:{weight:'500'},bodyFont:{weight:'400'},callbacks:{
-        label:c=>{
-          const production=c.chart.$meta?.[c.dataIndex]?.production;
-          return [
-            t('scrapValue')+': '+fmtBRL(c.parsed.y),
-            t('monthlyProductionValue')+': '+(production==null ? t('notReported') : fmtBRL(production))
-          ];
-        }
-      }},
-      datalabels:{
-        display:'auto', anchor:'end', align:'top', offset:8, color:GREY,
-        font:{...monthlyLabelFont,size:12,weight:'600'},
-        formatter:(value,ctx)=>{
-          if(value===null) return '';
-          return ctx.chart.data.labels.length===1 ? fmtBRL(value) : fmtCompactBRL(value);
-        }
-      }
+      tooltip:trendTooltip(c=>{
+        const production=c.chart.$meta?.[c.dataIndex]?.production;
+        return [
+          t('scrapValue')+': '+fmtBRL(c.parsed.y),
+          t('monthlyProductionValue')+': '+(production==null ? t('notReported') : fmtBRL(production))
+        ];
+      }),
+      datalabels:pillLabels(ORANGE,(value,ctx)=>{
+        if(value===null) return '';
+        return ctx.chart.data.labels.length===1 ? fmtBRL(value) : fmtCompactBRL(value);
+      })
     },
     scales:{
-      x:{offset:true,grid:{display:false},ticks:{...monthlyTicks}},
+      x:{offset:true,grid:{display:false},border:{display:false},ticks:{...monthlyTicks}},
       y:{...hiddenYAxis}
     }
   }
@@ -575,7 +611,7 @@ new Chart(document.getElementById('chartProjeto'), {
     },
     scales:{
       x:{grid:{display:false}},
-      y:{grid:{color:GRID},ticks:{callback:fmtCompactBRL}}
+      y:{...hiddenYAxis}
     }
   }
 });
@@ -1146,6 +1182,19 @@ new Chart(document.getElementById('chartProjeto'), {
       });
     }
 
+    // KPIs extras: mês de maior valor (abre o histórico) e posto líder.
+    const topMonthCard=document.getElementById('kpiTopMonthCard');
+    if(highestValue && highestValue.valor>0){
+      $('#kpiTopMonth').textContent=monthLabelLong(highestValue.date);
+      $('#kpiTopMonthSub').textContent=t('kpiTopMonthHint',{value:fmtBRL(highestValue.valor)});
+      if(topMonthCard) topMonthCard.dataset.month=monthKey(highestValue.date);
+    }else{
+      $('#kpiTopMonth').textContent='—'; $('#kpiTopMonthSub').textContent='';
+      if(topMonthCard) delete topMonthCard.dataset.month;
+    }
+    $('#kpiTopStation').textContent=postos[0]?.nome||'—';
+    $('#kpiTopStationSub').textContent=postos[0] ? fmtBRL(postos[0].valor)+' · '+fmtPercentSummary(postos[0].valor/(totalValor||1),0) : '';
+
     renderHistory(allRows,monthDates,detailsReady);
     renderSheetWarnings();
     console.info('Painel SCRAP atualizado a partir de:', sourceName || 'planilha carregada');
@@ -1174,6 +1223,7 @@ new Chart(document.getElementById('chartProjeto'), {
       m.change=prev && prev.valor>0 ? (m.valor-prev.valor)/prev.valor : null;
     });
     historyRows=months;
+    renderHistoryItems(allRows,months);
 
     const withData=months.filter(m=>m.entries>0);
     const total=sum(months,m=>m.valor);
@@ -1205,8 +1255,8 @@ new Chart(document.getElementById('chartProjeto'), {
         change='<span class="chg '+(up?'up':'down')+'">'+(up?'▲ ':'▼ ')+fmtPercentSummary(Math.abs(m.change),0)+'</span>';
       }
       const share=(100*Math.max(0,m.valor)/maxValor).toFixed(1);
-      return '<tr>'+
-        '<td class="month-cell">'+escapeHTML(monthLabelLong(m.date))+'</td>'+
+      return '<tr class="row-link'+(m.key===itemsState.month?' selected':'')+'" data-month="'+m.key+'" tabindex="0">'+
+        '<td class="month-cell">'+escapeHTML(monthLabelLong(m.date))+' <span class="row-arrow" aria-hidden="true">→</span></td>'+
         '<td class="num-cell">'+fmtInt(m.entries)+'</td>'+
         '<td class="num-cell">'+fmtInt(m.qtd)+'</td>'+
         '<td class="num-cell value-cell"><span class="value-bar" style="--w:'+share+'%"></span><span>'+fmtBRL(m.valor)+'</span></td>'+
@@ -1229,6 +1279,200 @@ new Chart(document.getElementById('chartProjeto'), {
         '<td></td><td class="num-cell">'+fmtBRL(sum(months,m=>m.classA))+'</td><td></td><td></td></tr>';
     }
   }
+
+  // ---------- ITENS DO MÊS (HISTÓRICO) ----------
+  const PAGE_SIZE=200;
+  const itemsState={month:null,model:'all',station:'all',cls:'all',search:'',mode:'rows',sort:{key:'total',dir:-1},limit:PAGE_SIZE};
+  let itemsSource=[], itemsFiltered=[];
+  const itemColumns={
+    rows:[
+      {key:'date',label:'colDate',get:r=>r.__date?r.__date.getTime():0,show:r=>r.__date?fmtDay(r.__date):'—'},
+      {key:'model',label:'colModel',get:r=>normalizeText(r['Modelo'])},
+      {key:'project',label:'colProject',get:r=>normalizeText(r['PROJETO'])},
+      {key:'station',label:'colStation',get:r=>postoLabel(r['POSTO'])},
+      {key:'code',label:'colCode',get:r=>normalizeText(r['CÓDIGO']),cls:'mono code'},
+      {key:'desc',label:'colDesc',get:r=>normalizeText(r['DESCRIÇÃO']),cls:'wrap'},
+      {key:'qty',label:'colQty',get:r=>r.__qtd,show:r=>fmtInt(r.__qtd),num:true},
+      {key:'um',label:'colUM',get:r=>normalizeText(r['U.M.'])},
+      {key:'unit',label:'colUnit',get:r=>r.__unit,show:r=>fmtBRL(r.__unit),num:true},
+      {key:'total',label:'colTotal',get:r=>r.__valor,show:r=>fmtBRL(r.__valor),num:true,strong:true},
+      {key:'defect',label:'colDefect',get:r=>titleCaseReason(r['DESCRIÇÃO DO DEFEITO']),cls:'wrap'},
+      {key:'author',label:'colAuthor',get:r=>titleCaseReason(r['AUTOR DO SCRAP'])},
+      {key:'vin',label:'colVin',get:r=>normalizeText(r['N° VIN']??r['Nº VIN']??r['N° VIN ']),cls:'mono'},
+      {key:'cls',label:'colClass',get:r=>normalizeText(r['CLASSIFICAÇÃO']).toUpperCase(),show:r=>classTag(r['CLASSIFICAÇÃO'])}
+    ],
+    group:[
+      {key:'code',label:'colCode',get:g=>g.code,cls:'mono code'},
+      {key:'desc',label:'colDesc',get:g=>g.desc,cls:'wrap'},
+      {key:'count',label:'colOccurrences',get:g=>g.count,show:g=>fmtInt(g.count),num:true},
+      {key:'qty',label:'colQty',get:g=>g.qty,show:g=>fmtInt(g.qty),num:true},
+      {key:'total',label:'colTotal',get:g=>g.total,show:g=>fmtBRL(g.total),num:true,strong:true},
+      {key:'stations',label:'colStations',get:g=>g.stations,cls:'wrap'},
+      {key:'defect',label:'colDefect',get:g=>g.defect,cls:'wrap'},
+      {key:'cls',label:'colClass',get:g=>g.cls,show:g=>classTag(g.cls)}
+    ]
+  };
+  function fmtDay(d){return d.toLocaleDateString(pageLocale,{day:'2-digit',month:'2-digit',year:'numeric'});}
+  function classTag(v){
+    const c=normalizeText(v).toUpperCase();
+    return /^[ABC]$/.test(c) ? '<span class="tag tag-'+c+'">'+c+'</span>' : '<span class="muted">—</span>';
+  }
+  function fillPlain(select,options,allLabel,current){
+    if(!select) return current;
+    select.replaceChildren(...(allLabel?[new Option(allLabel,'all')]:[]),...options.map(o=>new Option(o.label,o.value)));
+    const value=options.some(o=>o.value===current)||(allLabel&&current==='all') ? current : (allLabel?'all':options[0]?.value??'');
+    select.value=value;
+    return value;
+  }
+  function itemsBaseRows(){
+    return itemsSource.filter(r=>itemsState.month==='all' || monthKey(r.__date)===itemsState.month);
+  }
+  function renderHistoryItems(allRows,months){
+    itemsSource=allRows;
+    const withData=[...months].reverse().filter(m=>m.entries>0);
+    if(itemsState.month===null) itemsState.month=withData[0]?.key||'all';
+    itemsState.month=fillPlain($('#histMonth'),withData.map(m=>({value:m.key,label:monthLabelLong(m.date)+' · '+fmtCompactBRL(m.valor)})),t('allMonths'),itemsState.month);
+    const base=itemsBaseRows();
+    const opts=(fn)=>[...new Set(base.map(fn).filter(Boolean))].sort((a,b)=>a.localeCompare(b,pageLocale,{numeric:true})).map(v=>({value:v,label:v}));
+    itemsState.model=fillPlain($('#histModel'),opts(r=>normalizeText(r['Modelo'])),t('allModels'),itemsState.model);
+    itemsState.station=fillPlain($('#histStation'),opts(r=>postoLabel(r['POSTO'])),t('allStations'),itemsState.station);
+    const clsAll=$('#histClass')?.options[0]; if(clsAll) clsAll.textContent=t('allLabel');
+    drawItems();
+  }
+  function drawItems(){
+    const q=normalized(itemsState.search);
+    const rows=itemsBaseRows().filter(r=>{
+      if(itemsState.model!=='all' && normalizeText(r['Modelo'])!==itemsState.model) return false;
+      if(itemsState.station!=='all' && postoLabel(r['POSTO'])!==itemsState.station) return false;
+      if(itemsState.cls!=='all' && normalizeText(r['CLASSIFICAÇÃO']).toUpperCase()!==itemsState.cls) return false;
+      if(q){
+        const hay=normalized([r['CÓDIGO'],r['DESCRIÇÃO'],r['DESCRIÇÃO DO DEFEITO'],r['AUTOR DO SCRAP'],r['N° VIN'],r['PROJETO']].map(normalizeText).join(' '));
+        if(!hay.includes(q)) return false;
+      }
+      return true;
+    });
+    let data=rows;
+    if(itemsState.mode==='group'){
+      data=[...group(rows,r=>normalizeText(r['CÓDIGO'])).entries()].map(([code,rr])=>({
+        code,
+        desc:normalizeText(rr.find(x=>normalizeText(x['DESCRIÇÃO']))?.['DESCRIÇÃO']),
+        count:rr.length,qty:sum(rr,r=>r.__qtd),total:sum(rr,r=>r.__valor),
+        stations:[...new Set(rr.map(r=>postoLabel(r['POSTO'])).filter(Boolean))].join(', '),
+        defect:titleCaseReason(dominant(rr,'DESCRIÇÃO DO DEFEITO','value').key),
+        cls:normalizeText(dominant(rr,'CLASSIFICAÇÃO','value').key).toUpperCase()
+      }));
+    }
+    const cols=itemColumns[itemsState.mode];
+    const sortCol=cols.find(c=>c.key===itemsState.sort.key)||cols.find(c=>c.key==='total');
+    const dir=itemsState.sort.dir;
+    data=[...data].sort((a,b)=>{
+      const x=sortCol.get(a), y=sortCol.get(b);
+      return (typeof x==='number'&&typeof y==='number' ? x-y : String(x).localeCompare(String(y),pageLocale,{numeric:true}))*dir;
+    });
+    itemsFiltered=data;
+
+    const head=$('#histItemsHead');
+    if(head) head.innerHTML='<tr>'+cols.map(c=>{
+      const active=c.key===sortCol.key;
+      return '<th class="sortable'+(c.num?' num-cell':'')+(active?' sorted':'')+'" data-sort="'+c.key+'" aria-sort="'+(active?(dir>0?'ascending':'descending'):'none')+'">'+
+        t(c.label)+'<span class="sort-ind">'+(active?(dir>0?'↑':'↓'):'↕')+'</span></th>';
+    }).join('')+'</tr>';
+
+    const body=$('#histItemsBody');
+    const shown=data.slice(0,itemsState.limit);
+    if(body){
+      body.innerHTML=shown.length ? shown.map(r=>'<tr>'+cols.map(c=>{
+        const content=c.show ? c.show(r) : escapeHTML(c.get(r)||'—');
+        const cls=[c.num?'num-cell':'',c.cls||'',c.strong?'strong':''].join(' ').trim();
+        return '<td'+(cls?' class="'+cls+'"':'')+'>'+content+'</td>';
+      }).join('')+'</tr>').join('')
+      : '<tr><td colspan="'+cols.length+'" class="empty-cell">'+t('itemsEmpty')+'</td></tr>';
+    }
+    const codes=new Set(rows.map(r=>normalizeText(r['CÓDIGO'])).filter(Boolean)).size;
+    const summary=$('#histItemsSummary');
+    if(summary) summary.innerHTML=t('itemsSummary',{entries:fmtInt(rows.length),codes:fmtInt(codes),qty:fmtInt(sum(rows,r=>r.__qtd)),value:fmtBRL(sum(rows,r=>r.__valor))});
+    const count=$('#histItemsCount');
+    if(count) count.textContent=data.length ? t('itemsShown',{shown:fmtInt(shown.length),total:fmtInt(data.length)}) : '';
+    const more=$('#histItemsMore');
+    if(more){
+      const rest=data.length-shown.length;
+      more.hidden=rest<=0;
+      more.textContent=t('showMore',{count:fmtInt(Math.min(PAGE_SIZE,rest))});
+    }
+    $('#histModeRows')?.classList.toggle('active',itemsState.mode==='rows');
+    $('#histModeGroup')?.classList.toggle('active',itemsState.mode==='group');
+  }
+  function setItemsFilter(key,value){
+    itemsState[key]=value; itemsState.limit=PAGE_SIZE;
+    if(key==='month'){ renderHistoryItems(itemsSource,historyRows); highlightHistoryMonth(); }
+    else drawItems();
+  }
+  function highlightHistoryMonth(){
+    $$('#historyTable tr[data-month]').forEach(tr=>tr.classList.toggle('selected',tr.dataset.month===itemsState.month));
+  }
+  $('#histMonth')?.addEventListener('change',e=>setItemsFilter('month',e.target.value));
+  $('#histModel')?.addEventListener('change',e=>setItemsFilter('model',e.target.value));
+  $('#histStation')?.addEventListener('change',e=>setItemsFilter('station',e.target.value));
+  $('#histClass')?.addEventListener('change',e=>setItemsFilter('cls',e.target.value));
+  let searchTimer=null;
+  $('#histSearch')?.addEventListener('input',e=>{clearTimeout(searchTimer);searchTimer=setTimeout(()=>setItemsFilter('search',e.target.value),180);});
+  $('#histModeRows')?.addEventListener('click',()=>setItemsFilter('mode','rows'));
+  $('#histModeGroup')?.addEventListener('click',()=>setItemsFilter('mode','group'));
+  $('#histItemsMore')?.addEventListener('click',()=>{itemsState.limit+=PAGE_SIZE;drawItems();});
+  $('#histItemsHead')?.addEventListener('click',e=>{
+    const th=e.target.closest('th[data-sort]'); if(!th) return;
+    const key=th.dataset.sort;
+    itemsState.sort={key,dir:itemsState.sort.key===key ? -itemsState.sort.dir : (['total','qty','count','unit','date'].includes(key)?-1:1)};
+    drawItems();
+  });
+  const historyTableEl=$('#historyTable');
+  historyTableEl?.addEventListener('click',e=>{const tr=e.target.closest('tr[data-month]'); if(tr) openHistoryMonth(tr.dataset.month);});
+  historyTableEl?.addEventListener('keydown',e=>{if(e.key!=='Enter')return; const tr=e.target.closest('tr[data-month]'); if(tr) openHistoryMonth(tr.dataset.month);});
+
+  function exportItemsCsv(){
+    if(!itemsFiltered.length) return;
+    const cols=itemColumns[itemsState.mode];
+    const sep=pageLocale==='en-US'?',':';';
+    const cell=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+    const plain=(c,r)=>{
+      const v=c.get(r);
+      if(c.key==='date') return r.__date?fmtDay(r.__date):'';
+      if(typeof v==='number') return String(Math.round(v*100)/100).replace('.',pageLocale==='en-US'?'.':',');
+      return v;
+    };
+    const lines=[cols.map(c=>cell(t(c.label))).join(sep),...itemsFiltered.map(r=>cols.map(c=>cell(plain(c,r))).join(sep))];
+    const blob=new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='itens_scrap_'+(itemsState.month||'todos')+'.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  }
+  $('#histItemsExport')?.addEventListener('click',exportItemsCsv);
+
+  // Abre a aba Histórico já filtrada no mês clicado.
+  function openHistoryMonth(key){
+    if(!key) return;
+    switchInternalView('history',false);
+    itemsState.month=key; itemsState.limit=PAGE_SIZE;
+    renderHistoryItems(itemsSource,historyRows);
+    highlightHistoryMonth();
+    requestAnimationFrame(()=>$('#historyItemsSection')?.scrollIntoView({behavior:'smooth',block:'start'}));
+  }
+  function bindChartClick(id){
+    const chart=Chart.getChart(id); if(!chart) return;
+    chart.options.onClick=(evt,_,c)=>{
+      const hit=c.getElementsAtEventForMode(evt,'index',{intersect:false},true)[0];
+      const entry=hit && c.$meta?.[hit.index];
+      if(entry?.date) openHistoryMonth(monthKey(entry.date));
+    };
+    chart.options.onHover=(evt,elements,c)=>{ c.canvas.style.cursor=c.getElementsAtEventForMode(evt,'index',{intersect:false},true).length?'pointer':'default'; };
+  }
+  bindChartClick('chartTrendValue');
+  bindChartClick('chartTrend');
+  const topMonthCard=document.getElementById('kpiTopMonthCard');
+  topMonthCard?.addEventListener('click',()=>openHistoryMonth(topMonthCard.dataset.month));
+  topMonthCard?.addEventListener('keydown',e=>{if(e.key==='Enter') openHistoryMonth(topMonthCard.dataset.month);});
 
   function exportHistoryCsv(){
     if(!historyRows.length) return;
@@ -1533,6 +1777,7 @@ new Chart(document.getElementById('chartProjeto'), {
     footer.addEventListener('click',()=>input.click());
     footer.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();input.click();}});
   }
+  document.getElementById('btnImport')?.addEventListener('click',()=>input.click());
   const periodControl=document.querySelector('.hero-period');
   if(periodControl){
     periodControl.style.cursor='pointer'; periodControl.setAttribute('role','button'); periodControl.tabIndex=0;
@@ -1618,7 +1863,7 @@ new Chart(document.getElementById('chartProjeto'), {
     history:[document.getElementById('viewHistory'),document.getElementById('btnHistoryView')],
     '1500':[view1500,btn1500View]
   };
-  function switchInternalView(name){
+  function switchInternalView(name,scroll=true){
     Object.entries(views).forEach(([key,[view,btn]])=>{
       const active=key===name;
       view?.classList.toggle('active',active);
@@ -1627,7 +1872,7 @@ new Chart(document.getElementById('chartProjeto'), {
     });
     // O gráfico oculto precisa recalcular o tamanho ao aparecer.
     requestAnimationFrame(()=>['chartTrend','chartTrendValue'].forEach(id=>Chart.getChart(id)?.resize()));
-    window.scrollTo({top:0, behavior:'smooth'});
+    if(scroll) window.scrollTo({top:0, behavior:'smooth'});
   }
 
   Object.entries(views).forEach(([key,[,btn]])=>btn?.addEventListener('click',()=>switchInternalView(key)));
